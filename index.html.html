@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pizzeria Line Balancing Calculator</title>
+  <style>
+    :root{
+      --bg:#fff7f2;
+      --card:#ffffff;
+      --ink:#1f2937;
+      --muted:#6b7280;
+      --brand:#c1121f;          /* tomato red */
+      --brand2:#f4a261;         /* warm orange */
+      --good:#0f766e;
+      --warn:#b45309;
+      --bad:#b91c1c;
+      --border:#e5e7eb;
+      --shadow: 0 10px 30px rgba(0,0,0,.08);
+      --radius: 16px;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--ink);
+      background:
+        radial-gradient(1200px 600px at 15% 10%, rgba(244,162,97,.35), transparent 60%),
+        radial-gradient(900px 500px at 90% 0%, rgba(193,18,31,.22), transparent 55%),
+        linear-gradient(180deg, var(--bg), #ffffff 60%);
+      min-height:100vh;
+      padding:24px;
+    }
+
+    .wrap{
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    /* Pizza checkered header band */
+    .header{
+      position: relative;
+      border-radius: var(--radius);
+      overflow:hidden;
+      box-shadow: var(--shadow);
+      background: linear-gradient(90deg, rgba(193,18,31,.96), rgba(244,162,97,.95));
+      padding: 20px 18px 18px 18px;
+      color: #fff;
+    }
+    .checkers{
+      position:absolute;
+      inset:0;
+      opacity:.18;
+      background:
+        linear-gradient(45deg, #fff 25%, transparent 25%) 0 0/28px 28px,
+        linear-gradient(-45deg, #fff 25%, transparent 25%) 0 0/28px 28px,
+        linear-gradient(45deg, transparent 75%, #fff 75%) 0 0/28px 28px,
+        linear-gradient(-45deg, transparent 75%, #fff 75%) 0 0/28px 28px;
+      mix-blend-mode: overlay;
+      pointer-events:none;
+    }
+    .header h1{
+      margin:0 0 6px 0;
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing:.2px;
+    }
+    .header p{
+      margin:0;
+      opacity:.95;
+      line-height:1.35;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+    @media (max-width: 900px){
+      .grid{ grid-template-columns:1fr; }
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .card h2{
+      margin:0 0 12px 0;
+      font-size: 18px;
+    }
+    .muted{
+      color:var(--muted);
+      font-size: 13px;
+      line-height:1.35;
+    }
+
+    .form{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px){
+      .form{ grid-template-columns: 1fr; }
+    }
+    label{
+      display:block;
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 6px 0;
+    }
+    input{
+      width:100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 15px;
+      outline:none;
+      background:#fff;
+    }
+    input:focus{
+      border-color: rgba(193,18,31,.55);
+      box-shadow: 0 0 0 4px rgba(193,18,31,.12);
+    }
+
+    .actions{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    button{
+      border:none;
+      cursor:pointer;
+      border-radius: 999px;
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing:.2px;
+    }
+    .primary{
+      background: var(--brand);
+      color:#fff;
+      box-shadow: 0 10px 18px rgba(193,18,31,.25);
+    }
+    .primary:hover{ filter: brightness(1.02); }
+    .ghost{
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .ghost:hover{ background:#fafafa; }
+
+    .kpis{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .kpi{
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: linear-gradient(180deg, #fff, #fffaf7);
+    }
+    .kpi .top{
+      display:flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .kpi .name{
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .kpi .val{
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing:.2px;
+    }
+    .kpi .sub{
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background:#fff;
+    }
+    .pill.good{ color: var(--good); border-color: rgba(15,118,110,.25); background: rgba(15,118,110,.06); }
+    .pill.warn{ color: var(--warn); border-color: rgba(180,83,9,.25); background: rgba(180,83,9,.06); }
+    .pill.bad{ color: var(--bad); border-color: rgba(185,28,28,.25); background: rgba(185,28,28,.06); }
+
+    .report{
+      margin-top: 12px;
+      border-radius: 14px;
+      border: 1px dashed rgba(193,18,31,.35);
+      background: rgba(193,18,31,.05);
+      padding: 12px;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .footer{
+      margin-top: 16px;
+      text-align:center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .tiny{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .split{
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items:center;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <div class="checkers"></div>
+      <h1>Pizzeria Line Balancing Calculator</h1>
+      <p>Plan your pizza production line: cycle time, minimum stations, and how efficiently Luigi is using labor.</p>
+    </header>
+
+    <div class="grid">
+      <section class="card" aria-label="Inputs">
+        <div class="split">
+          <h2 style="margin:0;">Inputs</h2>
+          <div class="tiny">Tip: Enter positive numbers. Hours are converted to seconds automatically.</div>
+        </div>
+
+        <div class="form">
+          <div>
+            <label for="totalTaskTime">Total Task Time (seconds)</label>
+            <input id="totalTaskTime" type="number" min="0" step="any" placeholder="e.g., 4800" />
+          </div>
+
+          <div>
+            <label for="availableWorkTime">Available Work Time (hours)</label>
+            <input id="availableWorkTime" type="number" min="0" step="any" placeholder="e.g., 8" />
+          </div>
+
+          <div>
+            <label for="desiredOutput">Desired Output (units)</label>
+            <input id="desiredOutput" type="number" min="0" step="any" placeholder="e.g., 200" />
+          </div>
+
+          <div>
+            <label for="actualStations">Actual # Workstations Planned</label>
+            <input id="actualStations" type="number" min="0" step="1" placeholder="e.g., 5" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="calcBtn" type="button">Calculate</button>
+          <button class="ghost" id="resetBtn" type="button">Reset</button>
+          <span class="tiny" id="status"></span>
+        </div>
+
+        <div class="report" id="summaryReport" style="display:none;"></div>
+      </section>
+
+      <section class="card" aria-label="Results">
+        <div class="split">
+          <h2 style="margin:0;">Results</h2>
+          <span class="pill" id="verdictPill" style="display:none;"></span>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="top">
+              <div class="name">Required Cycle Time</div>
+              <div class="val" id="cycleTimeVal">—</div>
+            </div>
+            <div class="sub" id="cycleTimeSub">Calculated as available time / desired output.</div>
+          </div>
+
+          <div class="kpi">
+            <div class="top">
+              <div class="name">Minimum # of Workstations</div>
+              <div class="val" id="minStationsVal">—</div>
+            </div>
+            <div class="sub" id="minStationsSub">Calculated as total task time / cycle time (rounded up).</div>
+          </div>
+
+          <div class="kpi">
+            <div class="top">
+              <div class="name">Efficiency</div>
+              <div class="val" id="efficiencyVal">—</div>
+            </div>
+            <div class="sub" id="efficiencySub">Efficiency = total task time / (actual stations × cycle time).</div>
+          </div>
+
+          <div class="kpi">
+            <div class="top">
+              <div class="name">Extra Stations vs. Minimum</div>
+              <div class="val" id="extraStationsVal">—</div>
+            </div>
+            <div class="sub" id="extraStationsSub">Helps identify possible labor waste or understaffing.</div>
+          </div>
+        </div>
+
+        <div class="footer">Built for pizzeria operations planning. Units: seconds, hours, and station count.</div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function fmtNumber(n, decimals = 2){
+      if (!Number.isFinite(n)) return "—";
+      const d = Math.max(0, decimals);
+      return n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d });
+    }
+
+    function setPill(type, text){
+      const pill = $("verdictPill");
+      pill.className = "pill " + type;
+      pill.textContent = text;
+      pill.style.display = "inline-flex";
+    }
+
+    function clearOutputs(){
+      $("cycleTimeVal").textContent = "—";
+      $("minStationsVal").textContent = "—";
+      $("efficiencyVal").textContent = "—";
+      $("extraStationsVal").textContent = "—";
+      $("summaryReport").style.display = "none";
+      $("summaryReport").textContent = "";
+      $("verdictPill").style.display = "none";
+      $("status").textContent = "";
+    }
+
+    function validatePositive(value, name){
+      if (!Number.isFinite(value) || value <= 0){
+        throw new Error(`${name} must be a positive number.`);
+      }
+    }
+
+    function calculate(){
+      clearOutputs();
+
+      const totalTaskTime = Number($("totalTaskTime").value);
+      const availableWorkHours = Number($("availableWorkTime").value);
+      const desiredOutput = Number($("desiredOutput").value);
+      const actualStations = Number($("actualStations").value);
+
+      try{
+        validatePositive(totalTaskTime, "Total Task Time");
+        validatePositive(availableWorkHours, "Available Work Time");
+        validatePositive(desiredOutput, "Desired Output");
+        validatePositive(actualStations, "Actual Number of Workstations Planned");
+
+        // Core calculations
+        const availableSeconds = availableWorkHours * 3600;
+        const requiredCycleTime = availableSeconds / desiredOutput;                 // seconds/unit
+        const minStations = Math.ceil(totalTaskTime / requiredCycleTime);          // round up
+        const efficiency = totalTaskTime / (actualStations * requiredCycleTime);   // ratio
+
+        // Outputs
+        $("cycleTimeVal").textContent = `${fmtNumber(requiredCycleTime, 2)} s/unit`;
+        $("minStationsVal").textContent = `${minStations}`;
+        $("efficiencyVal").textContent = `${fmtNumber(efficiency * 100, 1)}%`;
+
+        const extraStations = Math.round((actualStations - minStations) * 1000) / 1000;
+        $("extraStationsVal").textContent = `${extraStations > 0 ? "+" : ""}${extraStations}`;
+
+        // Summary logic
+        const report = $("summaryReport");
+        const efficiencyPct = efficiency * 100;
+
+        // Interpretations:
+        // - If actualStations < minStations, plan cannot meet output with given time (understaffed).
+        // - If actualStations == minStations, lean operation; efficiency near 100% is ideal.
+        // - If actualStations > minStations, there may be labor slack; low efficiency implies waste.
+        let text = "";
+
+        if (actualStations < minStations){
+          setPill("bad", "Understaffed / Won’t hit target");
+          text += `Luigi's current plan is understaffed. With ${actualStations} workstation(s), the line likely cannot meet the desired output within the available work time.\n\n`;
+          text += `To reach the target, Luigi should plan for at least ${minStations} workstation(s), or reduce the desired output, or increase available work time.\n`;
+        } else if (actualStations === minStations){
+          if (efficiencyPct >= 90){
+            setPill("good", "Lean and efficient");
+            text += `Nice work. Luigi's plan matches the minimum required stations (${minStations}), and the efficiency is strong at ${fmtNumber(efficiencyPct,1)}%.\n\n`;
+            text += `This is a lean setup that should meet the target if tasks are well balanced across stations.\n`;
+          } else {
+            setPill("warn", "Meets target, but may be imbalanced");
+            text += `Luigi's plan uses the minimum required stations (${minStations}), but the efficiency is only ${fmtNumber(efficiencyPct,1)}%.\n\n`;
+            text += `This suggests potential imbalance, downtime, or variability. Consider reassigning tasks or smoothing work content to reduce idle time.\n`;
+          }
+        } else { // actualStations > minStations
+          if (efficiencyPct >= 85){
+            setPill("warn", "Extra labor buffer");
+            text += `Luigi is using more stations (${actualStations}) than the minimum required (${minStations}). Efficiency is still decent at ${fmtNumber(efficiencyPct,1)}%.\n\n`;
+            text += `This may be an intentional buffer for breaks, variability, or quality checks. If that's not needed, Luigi could reduce stations to cut labor costs.\n`;
+          } else if (efficiencyPct >= 65){
+            setPill("warn", "Possible labor waste");
+            text += `Luigi planned ${actualStations} station(s), but only ${minStations} are needed. Efficiency is ${fmtNumber(efficiencyPct,1)}%.\n\n`;
+            text += `This points to noticeable idle time. Luigi may be wasting labor costs unless the extra staffing is covering variability or additional hidden tasks.\n`;
+          } else {
+            setPill("bad", "Wasting labor costs");
+            text += `Luigi's plan looks inefficient. With ${actualStations} station(s) versus a minimum of ${minStations}, the efficiency drops to ${fmtNumber(efficiencyPct,1)}%.\n\n`;
+            text += `Unless there's a strong reason (training, frequent changeovers, high variability), Luigi is likely wasting labor costs. Reducing stations closer to ${minStations} would improve utilization.\n`;
+          }
+        }
+
+        // Add a tiny “math recap”
+        text += `\nMath recap:\n`;
+        text += `• Available time = ${fmtNumber(availableWorkHours,2)} hr = ${fmtNumber(availableSeconds,0)} sec\n`;
+        text += `• Cycle time = ${fmtNumber(requiredCycleTime,2)} sec/unit\n`;
+        text += `• Min stations = ceil(${fmtNumber(totalTaskTime,2)} / ${fmtNumber(requiredCycleTime,2)}) = ${minStations}\n`;
+        text += `• Efficiency = ${fmtNumber(totalTaskTime,2)} / (${actualStations} × ${fmtNumber(requiredCycleTime,2)}) = ${fmtNumber(efficiencyPct,1)}%\n`;
+
+        report.textContent = text;
+        report.style.display = "block";
+        $("status").textContent = "Calculated.";
+      } catch(err){
+        setPill("bad", "Input error");
+        $("status").textContent = err.message;
+      }
+    }
+
+    function resetAll(){
+      $("totalTaskTime").value = "";
+      $("availableWorkTime").value = "";
+      $("desiredOutput").value = "";
+      $("actualStations").value = "";
+      clearOutputs();
+      setPill("warn", "Ready");
+      $("verdictPill").style.display = "none";
+    }
+
+    $("calcBtn").addEventListener("click", calculate);
+    $("resetBtn").addEventListener("click", resetAll);
+
+    // Enter-to-calc
+    ["totalTaskTime","availableWorkTime","desiredOutput","actualStations"].forEach(id=>{
+      $(id).addEventListener("keydown", (e)=>{
+        if (e.key === "Enter") calculate();
+      });
+    });
+  </script>
+</body>
+</html>
